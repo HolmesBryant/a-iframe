@@ -1,6 +1,6 @@
 {
   "name": "a-iframe",
-  "description": "[Package Description]",
+  "description": "A custom element that wraps a standard iframe element, providing automatic height resizing.",
   "version": "1.1",
   "license": "GPL-3.0-or-later",
   "author": "Holmes Bryant <webmaastaa@gmail.com>",
