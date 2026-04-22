@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>a-iframe custom element</title>
+	<script type="module" src="src/a-iframe.js"></script>
+	<script type="module" src="extra/a-markdown.min.js"></script>
+
+	<link rel="stylesheet" href="extra/styles.css">
+	<link rel="stylesheet" href="extra/a-markdown.css">
+
+	<style>
+		a-iframe {
+			border: 2px dotted var(--border-color);
+		}
+	</style>
+</head>
+<body>
+	<h1>a-iframe Custom Element</h1>
+
+	<p>A custom element that wraps a standard iframe element, providing automatic height resizing based on the content's size and proxying standard iframe attributes.</p>
+
+	<p>
+		<a href="tests/index.html" target="_blank">Tests</a>
+	</p>
+
+	<details id="readme">
+		<summary>README</summary>
+		<a-markdown file="README.md"></a-markdown>
+	</details>
+
+	<section id="examples">
+		<div class="card">
+			<a-iframe src="example-a.html"></a-iframe>
+		</div>
+	</section>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "name": "a-iframe",
+  "description": "[Package Description]",
+  "version": "1.1",
+  "license": "GPL-3.0-or-later",
+  "author": "Holmes Bryant <webmaastaa@gmail.com>",
+  "homepage": "https://github.com/HolmesBryant/a-iframe",
+  "type": "module",
+  "main": "./dist/a-iframe.min.js",
+  "module": "./dist/a-iframe.min.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HolmesBryant/a-iframe.git"
+  },
+  "keywords": [
+    "module",
+    "component"
+  ],
+  "exports": {
+    ".": "./dist/a-iframe.min.js",
+    "./src/a-iframe.js": "./src/a-iframe.js"
+  },
+  "files": ["dist", "src" ],
+  "bugs": {
+    "url": "https://github.com/HolmesBryant/a-iframe/issues"
+  },
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "vite"
+  },
+  "devDependencies": {
+    "@roenlie/vite-plugin-import-css-sheet": "latest",
+    "@rollup/plugin-node-resolve": "latest",
+    "@rollup/plugin-terser": "latest",
+    "rollup": "latest",
+    "vite": "latest"
+  }
+}
