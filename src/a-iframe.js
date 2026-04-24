@@ -294,7 +294,6 @@ export default class AIframe extends HTMLElement {
    * @param {string|boolean|null} value - The attribute value.
    */
   #setIframeAttr(attr, value) {
-    if (this.debug) console.log(attr, value)
     if (!this.#iframe) return;
     const booleanAttrs = ['allowfullscreen', 'credentialless'];
     if (booleanAttrs.includes(attr)) {
