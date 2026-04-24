@@ -4,8 +4,11 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>a-iframe custom element</title>
-	<script type="module" src="src/a-iframe.js"></script>
+	<!-- <script type="module" src="src/a-iframe.js"></script> -->
+	<script type="module" src="dist/a-iframe.min.js"></script>
+
 	<script type="module" src="extra/a-markdown.min.js"></script>
+	<script type="module" src="extra/a-code.min.js"></script>
 
 	<link rel="stylesheet" href="extra/styles.css">
 	<link rel="stylesheet" href="extra/a-markdown.css">
@@ -31,8 +34,249 @@
 	</details>
 
 	<section id="examples">
-		<div class="card">
-			<a-iframe src="example-a.html"></a-iframe>
+		<!-- Basic Example -->
+		<div class="card flex column stretch">
+			<h2>Basic Example</h2>
+
+			<a-iframe src="basic-example.html" debug></a-iframe>
+
+			<details>
+				<summary class="nofrills">Code</summary>
+				<a-code highlight>
+					<textarea>
+						<a-iframe
+							src="example.html">
+						</a-iframe>
+					</textarea>
+				</a-code>
+			</details>
+		</div>
+
+		<hr>
+
+		<!-- Using generic slot -->
+		<div class="card flex column stretch">
+			<h2>Using Inline HTML</h2>
+
+			<a-iframe>
+				<link rel="stylesheet" href="extra/styles.css">
+
+				<p>You don't have to use a separate HTML file. You can also write your HTML inline.</p>
+			</a-iframe>
+
+			<details>
+				<summary class="nofrills">Code</summary>
+				<a-code highlight>
+					<textarea>
+						<a-iframe>
+							<link
+								rel="stylesheet"
+								href="styles.css">
+
+							<h2>Using Inline HTML</h2>
+							<p>....</p>
+						</a-iframe>
+					</textarea>
+				</a-code>
+			</details>
+		</div>
+
+		<hr>
+
+		<!-- Including Scripts -->
+		<div class="card flex column stretch">
+			<h2>Including Scripts in Inline HTML</h2>
+
+			<a-iframe>
+				<textarea>
+					<link rel="stylesheet" href="extra/styles.css">
+
+					<script>
+						console.log("I am running inside the iframe context.");
+					</script>
+
+					<p>If your inline HTML includes scripts, or if you want to insure your code does not get parsed before it is processed by a-iframe, include a textarea tag.</p>
+					<p>Open the console to see the log message, "I am running inside the iframe context".</p>
+				</textarea>
+			</a-iframe>
+
+			<details>
+				<summary class="nofrills">Code</summary>
+
+				<a-code highlight>
+					<textarea>
+						<a-iframe>
+							<textarea>
+								<link
+									rel="stylesheet"
+									href="styles.css">
+
+								<script>
+									console.log("...");
+								</script>
+
+								<h2>Including Scripts</h2>
+								<p>....</p>
+							<\/textarea>
+						</a-iframe>
+					</textarea>
+				</a-code>
+			</details>
+		</div>
+
+		<hr>
+
+		<!-- Using iframe attributes -->
+		<div class="card flex column stretch">
+
+			<h2>Passing iframe Attributes</h2>
+
+			<a-iframe
+				  name="demo-frame"
+				  title="Demo iframe"
+
+				  allow="fullscreen; geolocation; camera; microphone"
+
+				  credentialless="false"
+
+				  csp="default-src 'self'; script-src 'self'; style-src 'self'"
+
+				  importance="high"
+
+				  loading="eager"
+
+				  referrerpolicy="same-origin"
+				>
+
+		    <textarea>
+			    <link rel="stylesheet" href="extra/styles.css">
+
+					<p>All standard security, loading, and feature-policy iframe attributes are supported and proxied automatically.</p>
+
+					<p>The following standard iframe attributes are observed and actively proxied to the inner iframe element.</p>
+
+					<ul>
+						<li>allow</li>
+						<li>allowfullscreen</li>
+						<li>credentialless</li>
+						<li>csp</li>
+						<li>importance</li>
+						<li>loading</li>
+						<li>name</li>
+						<li>referrerpolicy</li>
+						<li>sandbox</li>
+						<li>src</li>
+						<li>title</li>
+					</ul>
+				</textarea>
+		  </a-iframe>
+
+		  <details>
+		  	<summary class="nofrills">Code</summary>
+			  <a-code highlight>
+			  	<textarea>
+			  		<a-iframe
+			  			src="file.html"
+						  name="demo-frame"
+						  title="Demo iframe"
+
+						  allow="fullscreen; geolocation; camera; microphone"
+						  allowfullscreen
+
+						  credentialless="false"
+
+						  csp="default-src 'self'; script-src 'self'; style-src 'self'"
+
+						  importance="high"
+						  loading="eager"
+
+						  referrerpolicy="same-origin"
+
+						  sandbox="allow-scripts allow-same-origin allow-forms allow-popups">
+						</a-iframe>
+			  	</textarea>
+			  </a-code>
+			</details>
+		</div>
+
+		<hr>
+
+		<!-- Sandboxing -->
+		<div class="flex column stretch">
+			<h2>Sandboxing</h2>
+
+			<a-iframe sandbox="allow-same-origin">
+				<link rel="stylesheet" href="extra/styles.css">
+
+				<p>If you sandbox the iframe and your HTML is inline or is a local file, the <code>sandbox</code> attribute must include <code>allow-same-origin</code>. Otherwise the iframe will not resize.</p>
+
+				<p>Chromium based browsers will log an error, "Blocked script execution ..." but a-iframe will work correctly. The error is simply telling you that the sandbox is preventing script execution within the iframe.</p>
+
+				<details>
+					<summary>Important!</summary>
+
+					<div>
+						<p>If the sandbox also includes <code>allow-scripts</code>, make sure you trust the content (or sanitize it before injecting it into a-iframe).</p>
+
+						<p>If both flags are present and the iframe content shares the parent's origin, the iframe's scripts can access window.parent.document. The script can then remove the sandbox attribute from its own iframe element or steal your site's cookies and local storage (XSS).</p>
+					</div>
+				</details>
+			</a-iframe>
+
+			<details>
+		  	<summary class="nofrills">Code</summary>
+			  <a-code highlight>
+			  	<textarea>
+			  		<a-iframe
+			  			src="local-file.html"
+					    sandbox="allow-same-origin">
+					  </a-iframe>
+			  	</textarea>
+			  </a-code>
+			</details>
+		</div>
+
+		<hr>
+
+		<!-- Cross-origin iframes -->
+		<div class="flex column stretch">
+			<h2>Cross-origin iframes</h2>
+
+			<a-iframe
+				src="remote-example.html">
+			</a-iframe>
+
+			<details>
+				<summary class="nofrills">Code</summary>
+
+				<a-code highlight>
+			  	<textarea>
+			  		<!-- local-file.html -->
+			  		<a-iframe
+			  			src="https://foo.com/remote-file.html"
+					    sandbox="allow-scripts">
+					  </a-iframe>
+
+					  <!-- remote-file.html -->
+					  <head>
+					  	...
+					  	<!-- Required for automatic resizing to work -->
+					  	<script type="module">
+						    new ResizeObserver((entries) => {
+						      const height = entries[0].target.offsetHeight;
+						      window.parent.postMessage(
+						      	{ type: 'resize', height },
+						      	'*'
+						      );
+						    }).observe(document.documentElement);
+						  </script>
+					  </head>
+					  <body>
+					  	...
+					  </body>
+			  	</textarea>
+			  </a-code>
+			</details>
 		</div>
 	</section>
 </body>

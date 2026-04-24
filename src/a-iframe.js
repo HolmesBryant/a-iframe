@@ -2,7 +2,7 @@
  * @file src/a-iframe.js
  * @author Holmes Bryant <https://github.com/HolmesBryant>
  * @license GPL-3.0
- * @version 1.1
+ * @version 1.3
  */
 
 /**
@@ -34,6 +34,11 @@ export default class AIframe extends HTMLElement {
    * @type {AbortController|null}
    */
   #abortController;
+
+  #blobUrl = null;
+  #lastHtmlContent = null;
+
+  #connected = false;
 
   /**
    * Reference to the internal <iframe> element in the Shadow DOM.
@@ -91,6 +96,7 @@ export default class AIframe extends HTMLElement {
           display: block;
           height: auto;
           overflow: hidden;
+          transition: height var(--transition-duration) ease-in-out;
         }
 
         iframe {
@@ -179,6 +185,10 @@ export default class AIframe extends HTMLElement {
    * Initializes the Shadow DOM, event listeners, and the inner iframe.
    */
   connectedCallback() {
+    if (this.#connected) return;
+    this.#connected = true;
+
+    if (this.#abortController) this.#abortController.abort();
     this.#abortController = new AbortController();
 
     for (const attr of AIframe.observedAttributes) {
@@ -192,7 +202,12 @@ export default class AIframe extends HTMLElement {
     }, { signal: this.#abortController.signal });
 
     this.#slot.addEventListener('slotchange', event => {
-      this.#setSrcdoc(event);
+      this.#setBlobUrl(event);
+    }, { signal: this.#abortController.signal });
+
+    // Listen for cross-origin messages from the child iframe
+    window.addEventListener('message', (event) => {
+      this.#handleMessage(event);
     }, { signal: this.#abortController.signal });
   }
 
@@ -201,6 +216,8 @@ export default class AIframe extends HTMLElement {
    * Cleans up the ResizeObserver and AbortController.
    */
   disconnectedCallback() {
+    this.#connected = false;
+
     if (this.#abortController) {
       this.#abortController.abort();
       this.#abortController = null;
@@ -210,9 +227,37 @@ export default class AIframe extends HTMLElement {
       this.#resizeObserver.disconnect();
       this.#resizeObserver = null;
     }
+
+    if (this.#blobUrl) {
+      URL.revokeObjectURL(this.#blobUrl);
+      this.#blobUrl = null;
+    }
   }
 
   // -- Private --
+
+  /**
+   * Handles postMessage events from cross-origin iframes.
+   * The iframe src file must contain this script.
+      <script type="module">
+        new ResizeObserver((entries) => {
+          const height = entries[0].target.offsetHeight;
+          window.parent.postMessage({ type: 'resize', height }, '*');
+        }).observe(document.documentElement);
+      </script>
+   *
+   * @private
+   * @param {MessageEvent} event
+   */
+  #handleMessage(event) {
+    // Ensure the message came from our specific iframe
+    if (event.source !== this.#iframe.contentWindow) return;
+
+    // Check if the message contains height data
+    if (event.data && event.data.type === 'resize' && event.data.height) {
+      this.resize(event.data.height);
+    }
+  }
 
   /**
    * Initializes the ResizeObserver on the iframe's content document.
@@ -229,14 +274,17 @@ export default class AIframe extends HTMLElement {
     try {
       doc = this.#iframe.contentDocument;
     } catch {
-      console.warn('Cross-origin content. Cannot resize', this);
+      console.warn('Cross-origin content.', this);
       return;
     }
 
-    if (!doc || !doc.body) return;
+    if (!doc || !doc.documentElement) return;
 
+    doc.documentElement.style.height = 'fit-content';
+    doc.body.style.height = 'fit-content';
+    doc.documentElement.style.overflow = 'hidden';
     this.#resizeObserver = new ResizeObserver(this.resize.bind(this));
-    this.#resizeObserver.observe(doc.body);
+    this.#resizeObserver.observe(doc.documentElement);
   }
 
   /**
@@ -246,6 +294,7 @@ export default class AIframe extends HTMLElement {
    * @param {string|boolean|null} value - The attribute value.
    */
   #setIframeAttr(attr, value) {
+    if (this.debug) console.log(attr, value)
     if (!this.#iframe) return;
     const booleanAttrs = ['allowfullscreen', 'credentialless'];
     if (booleanAttrs.includes(attr)) {
@@ -259,12 +308,12 @@ export default class AIframe extends HTMLElement {
 
   /**
    * Handles the `slotchange` event.
-   * Extracts content from the slot (either from a textarea or raw HTML)
-   * and sets it as the `srcdoc` of the internal iframe.
+   * Extracts content from the slot (either from a textarea or raw HTML),
+   * creates a Blob URL and sets it as the src of the internal iframe.
    * @private
    * @param {Event} event - The slotchange event.
    */
-  #setSrcdoc(event) {
+  #setBlobUrl(event) {
     const nodes = event.target.assignedNodes();
     if (!nodes.length) return;
 
@@ -279,7 +328,35 @@ export default class AIframe extends HTMLElement {
     }
 
     if (!htmlContent.trim()) return;
-    this.#iframe.srcdoc = htmlContent;
+
+    if (this.#lastHtmlContent === htmlContent) return;
+    this.#lastHtmlContent = htmlContent;
+
+    // Inject doctype to prevent Quirks Mode.
+    const doctype = "<!DOCTYPE html>\n";
+
+    // Inject a <base> tag to force relative <link> and <script> tags
+    // to resolve against the parent window's URL.
+    // Inject charset to prevent Firefox warning.
+
+    const headTags = `
+      <meta charset="utf-8">
+      <base href="${window.location.href}">
+    `;
+
+    const finalHtml = /<head[^>]*>/i.test(htmlContent)
+      ? htmlContent.replace(/(<head[^>]*>)/i, `${doctype}\n$1\n${headTags}`)
+      : doctype + headTags + htmlContent;
+
+    if (this.#blobUrl) {
+      URL.revokeObjectURL(this.#blobUrl);
+    }
+
+    const blob = new Blob([finalHtml], { type: "text/html" });
+    this.#blobUrl = URL.createObjectURL(blob);
+
+    this.#iframe.removeAttribute('srcdoc');
+    this.#iframe.src = this.#blobUrl;
   }
 
   // -- Public --
@@ -297,22 +374,23 @@ export default class AIframe extends HTMLElement {
     let height;
 
     if (Array.isArray(entries)) {
-      height = Math.ceil(entries[0].target.scrollHeight);
+      height = Math.ceil(entries[0].target.offsetHeight);
       if (height < 50) return;
     } else {
        height = parseFloat(entries);
     }
 
     if (!isNaN(height)) height++
-
     height += 20;
-
+    if (this.style.height === `${height}px`) return;
     requestAnimationFrame(() => {
       this.style.height = `${height}px`;
     });
   }
 
   // -- Getters / Setters
+
+  get debug() { return this.hasAttribute('debug') }
 
   get allow() { return this.#allow }
   set allow(value) { this.setAttribute('allow', value) }

@@ -23,18 +23,24 @@ group("Component Initialization", () => {
 });
 
 group("Attribute Proxying", () => {
-  test("Standard attributes sync to the internal iframe", () => {
+  test("Standard attributes sync to the internal iframe", async () => {
     const el = document.createElement('a-iframe');
     el.setAttribute('name', 'test-frame');
     const iframe = el.shadowRoot.querySelector('iframe');
-    return iframe.getAttribute('name');
+    document.body.append(el);
+    const result = iframe.getAttribute('name');
+    el.remove();
+    return result;
   }, 'test-frame');
 
   test("Boolean attributes toggle correctly on the internal iframe", () => {
     const el = document.createElement('a-iframe');
-    el.setAttribute('allowfullscreen', '');
+    el.toggleAttribute('allowfullscreen', true);
     const iframe = el.shadowRoot.querySelector('iframe');
-    return iframe.hasAttribute('allowfullscreen');
+    document.body.append(el);
+    const result = iframe.hasAttribute('allowfullscreen');
+    el.remove();
+    return result;
   }, true);
 
   test("Removing an attribute removes it from the internal iframe", () => {
@@ -46,21 +52,19 @@ group("Attribute Proxying", () => {
   }, false);
 });
 
-group("Slot Content Injection (srcdoc)", async () => {
-  test("Maps raw HTML child nodes to iframe srcdoc", async () => {
+group("Slot Content Injection", async () => {
+    test("iframe content reflexts raw HTML child nodes", async () => {
     const el = document.createElement('a-iframe');
-    document.body.append(el); // Must be in DOM for slotchange event
     el.innerHTML = '<h1>Hello World</h1>';
-
-    // Wait for the asynchronous slotchange event to fire and update
+    document.body.append(el);
     await wait(50);
     const iframe = el.shadowRoot.querySelector('iframe');
-    const result = iframe.srcdoc;
+    const result = iframe.contentDocument.body.innerHTML;
     el.remove();
     return result;
   }, '<h1>Hello World</h1>');
 
-  test("Extracts and maps textarea content to iframe srcdoc", async () => {
+  test("iframe content reflexts textarea content", async () => {
     const el = document.createElement('a-iframe');
     document.body.append(el);
     const textarea = document.createElement('textarea');
@@ -69,7 +73,7 @@ group("Slot Content Injection (srcdoc)", async () => {
 
     await wait(50);
     const iframe = el.shadowRoot.querySelector('iframe');
-    const result = iframe.srcdoc;
+    const result = iframe.contentDocument.body.innerHTML;
     const isHidden = textarea.hidden;
     el.remove();
 
@@ -81,12 +85,11 @@ group("Slot Content Injection (srcdoc)", async () => {
 group("Resize Calculation", async () => {
   test("Calculates and applies height correctly via ResizeObserver mock", async () => {
     const el = document.createElement('a-iframe');
+    el.toggleAttribute('debug', true);
     document.body.append(el);
 
     // Mock ResizeObserver Entry Array. ScrollHeight=100 -> +1 (isNaN check) -> +20 (padding)
-    el.resize([{ target: { scrollHeight: 100 } }]);
-
-    // Wait for the requestAnimationFrame callback to fire
+    el.resize([{ target: { offsetHeight: 100 } }]);
     await wait(50);
     const result = el.style.height;
     el.remove();

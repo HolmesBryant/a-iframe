@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Remote Example</title>
+
+	<script type="module">
+    new ResizeObserver((entries) => {
+      const height = entries[0].target.offsetHeight;
+      window.parent.postMessage(
+      	{ type: 'resize', height },
+      	'*'
+      );
+    }).observe(document.documentElement);
+  </script>
+
+	<link rel="stylesheet" href="extra/styles.css">
+</head>
+<body>
+
+<p>Due to strict browser security policies (CORS), the ResizeObserver cannot read the DOM size of cross-origin iframes. If <code>src</code> points to a different domain and a special script is not present in the source file, the auto-resize feature will fail gracefully (logging a warning) and the iframe will behave normally.</p>
+
+<p>In order for resizing to work on a cross-origin iframe, you must include a special script in the head of the remote file. Expand "Code" to see the actual script.</p>
+
+<p>In addition, if you sandbox the cross-origin iframe, your `sandbox` attribute must include `allow-scripts`.</p>
+
+</body>
+</html>
