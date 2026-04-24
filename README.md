@@ -14,6 +14,8 @@ It uses a `ResizeObserver` to monitor the inner document's height and automatica
 
 * **Safe HTML Parsing:** Inject HTML via a `<textarea>` to prevent the parent window from executing scripts before they are sandboxed.
 
+**Demo:** https://holmesbryant.github.io/a-iframe/
+
 ## Installation
 
 Import the module into your application:
